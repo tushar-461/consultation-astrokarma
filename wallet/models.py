@@ -62,11 +62,11 @@ class RechargeTransaction(models.Model):
 
 class WalletLedger(models.Model):
     """
-    Immutable audit trail of wallet balance changes.
+    History of every wallet credit/debit.
 
-    Idempotency: UniqueConstraint on (type, reference) prevents double-credit
-    for the same recharge reference, and double-charge for the same
-    session minute (reference = "{session_id}:{minute_number}").
+    Unique (type, reference) stops the same recharge or the same session
+    minute from being applied twice. Billing references look like
+    "{session_id}:{minute_number}".
     """
 
     class EntryType(models.TextChoices):

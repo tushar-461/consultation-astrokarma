@@ -115,3 +115,6 @@ SESSION_RATE_PER_MINUTE = Decimal("50.00")
 
 # Minimum wallet balance required to start a session = 5 × rate.
 SESSION_MIN_BALANCE_MINUTES = 5
+
+# Shared secret for the mock recharge webhook (header: X-Webhook-Secret).
+WEBHOOK_SECRET = "dev-webhook-secret"

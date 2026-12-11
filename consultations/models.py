@@ -6,10 +6,10 @@ from django.db import models
 
 class ConsultationSession(models.Model):
     """
-    1:1 consultation session with an explicit state machine.
+    One consultation between a user and a provider.
 
-    rate_per_minute is copied from settings.SESSION_RATE_PER_MINUTE at
-    creation and must remain frozen once the session is in_progress.
+    rate_per_minute is copied from settings when the session is created and
+    should not change after the session starts.
     """
 
     class Status(models.TextChoices):

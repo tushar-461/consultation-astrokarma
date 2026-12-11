@@ -1,4 +1,13 @@
 from django.urls import path
 
-# Wallet endpoints will be registered here once business logic is implemented.
-urlpatterns: list = []
+from .views import InitiateRechargeView, RechargeCallbackView, WalletBalanceView
+
+urlpatterns = [
+    path("", WalletBalanceView.as_view(), name="wallet-balance"),
+    path("recharge/", InitiateRechargeView.as_view(), name="wallet-recharge"),
+    path(
+        "recharge/callback/",
+        RechargeCallbackView.as_view(),
+        name="wallet-recharge-callback",
+    ),
+]

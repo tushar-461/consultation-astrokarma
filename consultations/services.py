@@ -1,7 +1,5 @@
 """
-Consultation session domain services.
+Session helpers (state changes, start/end, per-minute billing).
 
-Business logic (state transitions, start/end rules, per-minute billing,
-insufficient-balance auto-end, injectable `now` for tests) will live
-here — intentionally empty for the skeleton phase.
+Keep this empty for now. Business logic will go here later so views stay thin.
 """

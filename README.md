@@ -1,12 +1,17 @@
 # Django Wallet-Based Per-Minute Session Billing
 
-Backend for prepaid wallet consultations with a session state machine and per-minute billing.
+Small backend for 1:1 paid consultation sessions.
 
-**Stack:** Django 5 + Django REST Framework + SQLite (Postgres-compatible schema/constraints)
+Users keep money in a prepaid wallet. A session moves through clear states
+(assign → accept → start → end). While the session is running, the wallet is
+charged per completed minute. If the balance cannot cover the next minute, the
+system ends the session.
+
+**Stack:** Django 5, Django REST Framework, SQLite (works with Postgres too)
 
 ---
 
-## Setup
+## How to set up
 
 ```bash
 python -m venv .venv
@@ -21,34 +26,67 @@ pip install -r requirements.txt
 python manage.py migrate
 ```
 
-## Run
+## How to run
 
 ```bash
 python manage.py runserver
 ```
 
-API base: `http://127.0.0.1:8000/`
+Server: `http://127.0.0.1:8000/`
 
-Auth header: `Authorization: Token <token>`
+For protected APIs, send:
 
-## Test
-
-```bash
-python manage.py test
+```
+Authorization: Token <your-token>
 ```
 
-*(Business-logic tests will be added with the service implementations.)*
+## How to test
 
-## API list
+```bash
+# all tests
+python manage.py test
 
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| `POST` | `/api/auth/register/` | Public | Register USER or PROVIDER; returns token |
-| `POST` | `/api/auth/login/` | Public | Login; returns token |
-| — | `/api/wallet/*` | — | *Placeholder — recharge / balance (TBD)* |
-| — | `/api/consultations/*` | — | *Placeholder — session lifecycle / billing (TBD)* |
+# wallet only
+python manage.py test wallet
+```
 
-### Register body
+## Quick map of the project
+
+| Folder | What it does |
+|--------|----------------|
+| `config/` | Django settings, root URLs |
+| `accounts/` | Custom user (USER / PROVIDER), register, login, permissions |
+| `wallet/` | Balance, recharge, callback, debit helpers in `services.py` |
+| `consultations/` | Session model and state machine (logic goes in `services.py`) |
+| `docs/` | Architecture notes and step-by-step progress |
+
+If you are new to this repo, start with `docs/PROGRESS.md` (what was built and why),
+then `docs/ARCHITECTURE.md` (state machine + ER diagram).
+
+## APIs so far
+
+| Method | Path | Who | What |
+|--------|------|-----|------|
+| `POST` | `/api/auth/register/` | Anyone | Create user/provider, get a token |
+| `POST` | `/api/auth/login/` | Anyone | Login, get a token |
+| `GET` | `/api/wallet/` | USER + token | Current balance |
+| `POST` | `/api/wallet/recharge/` | USER + token | Start pending recharge `{amount}` |
+| `POST` | `/api/wallet/recharge/callback/` | Webhook secret | Complete recharge `{reference, status}` |
+| — | `/api/consultations/*` | — | Not wired yet |
+
+### Wallet recharge callback auth
+
+This is a mock payment webhook. It does **not** use the user token.
+
+Send header:
+
+```
+X-Webhook-Secret: dev-webhook-secret
+```
+
+Value comes from `WEBHOOK_SECRET` in `config/settings.py`.
+
+### Register
 
 ```json
 {
@@ -59,9 +97,9 @@ python manage.py test
 }
 ```
 
-`role` is `USER` or `PROVIDER`.
+`role` can be `USER` or `PROVIDER`.
 
-### Login body
+### Login
 
 ```json
 {
@@ -70,14 +108,47 @@ python manage.py test
 }
 ```
 
-## Design decisions
+### Try it with curl
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for:
+```bash
+# register
+curl -X POST http://127.0.0.1:8000/api/auth/register/ ^
+  -H "Content-Type: application/json" ^
+  -d "{\"username\":\"alice\",\"password\":\"secret123\",\"role\":\"USER\"}"
 
-- Session state diagram (including cancelled path)
-- ER diagram
-- Services layer, `select_for_update`, idempotency, billing formula, frozen rate, injectable `now`
+# login
+curl -X POST http://127.0.0.1:8000/api/auth/login/ ^
+  -H "Content-Type: application/json" ^
+  -d "{\"username\":\"alice\",\"password\":\"secret123\"}"
 
-## AI usage disclosure
+# balance (replace TOKEN)
+curl http://127.0.0.1:8000/api/wallet/ ^
+  -H "Authorization: Token TOKEN"
 
-This project was developed with assistance from **Cursor / AI coding tools**. Core design choices (state machine, wallet constraints, idempotent ledger, services layer) were directed by the assignment requirements; AI was used to scaffold the project structure, models, docs, and boilerplate. The author remains responsible for understanding and defending the implementation.
+# start recharge
+curl -X POST http://127.0.0.1:8000/api/wallet/recharge/ ^
+  -H "Authorization: Token TOKEN" ^
+  -H "Content-Type: application/json" ^
+  -d "{\"amount\":\"500.00\"}"
+
+# mock payment success (replace REFERENCE)
+curl -X POST http://127.0.0.1:8000/api/wallet/recharge/callback/ ^
+  -H "X-Webhook-Secret: dev-webhook-secret" ^
+  -H "Content-Type: application/json" ^
+  -d "{\"reference\":\"REFERENCE\",\"status\":\"success\"}"
+```
+
+On macOS/Linux, use `\` instead of `^` for line breaks.
+
+## Design notes
+
+Short write-up of the main choices is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md):
+
+- session states (including cancel)
+- tables and how they connect
+- why services / row locks / idempotency / frozen rate / testable clock
+
+## Tools used
+
+I used Cursor while working on this assignment for setup help and drafting code.
+I reviewed and own the design and implementation.
