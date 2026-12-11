@@ -117,6 +117,10 @@ Only **completed** minutes count. Example: rate = ₹50, session ran 3 full minu
 → charge ₹150. Partial current minute is not billed until it completes.
 Session fields `billed_minutes` and `total_billed` track what was already charged.
 
+Code: `consultations.services.bill_session` and `POST /api/sessions/{id}/bill/`.
+If the next minute cannot be paid, the session is completed with
+`ended_by=system` and `end_reason=insufficient_balance`.
+
 ### Freeze the rate when the session starts
 Copy `SESSION_RATE_PER_MINUTE` (₹50) onto the session. Later changes to the
 setting must not change an ongoing or finished session.

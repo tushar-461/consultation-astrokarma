@@ -9,7 +9,12 @@ which commands to run.
 
 **Step 1 (done):** project skeleton, auth, models, docs  
 **Step 2 (done):** full wallet module (services + APIs + tests)  
-**Still open:** consultation session APIs + billing + remaining assignment tests
+**Step 3 (done):** session state machine APIs + tests  
+**Step 4 (done):** per-minute billing, system auto-end, seed command, final docs
+
+Study files:
+- `docs/WALLET_WALKTHROUGH.md`
+- `docs/SESSION_WALKTHROUGH.md`
 
 ---
 
@@ -119,12 +124,31 @@ Admin: `http://127.0.0.1:8000/admin/`
 
 ---
 
-## Still to do (next steps)
+## Step 3 — session state machine (done)
 
-1. Session APIs: create → assign → accept → start → end → bill
-2. Auto-end when balance cannot cover the next minute
-3. Remaining assignment tests (happy path session, invalid transition, balance
-   runs out during billing, duplicate billing)
+- `TRANSITIONS` dict in `consultations/services.py`
+- APIs under `/api/sessions/` (create, list, detail, assign, accept, start, end, cancel)
+- Start checks: min balance 5× rate, one in_progress per user, freeze rate
+- End calls `bill_session` for a final billing pass
+- Assign: session USER passes `{provider_id}`
+- Tests: `consultations/tests/test_state_machine.py` (12 passing)
+- Walkthrough: `docs/SESSION_WALKTHROUGH.md`
+
+## Step 4 — billing + deliverables (done)
+
+- Real `bill_session` with completed-minute charges + idempotent ledger refs
+- `POST /api/sessions/{id}/bill/`
+- System auto-end on insufficient balance during billing
+- Tests: happy path 2 minutes, duplicate bill, balance runs out
+- `python manage.py seed_demo`
+- `docs/api_demo.md`, completed README, `docs/REQUIREMENTS_CHECKLIST.md`
+- Pinned `requirements.txt`
+
+## Still optional / production-only
+
+- Celery beat for automatic billing ticks
+- Real payment webhook signatures
+- Postgres race-condition load tests
 
 ---
 
