@@ -222,8 +222,3 @@ See [docs/REQUIREMENTS_CHECKLIST.md](docs/REQUIREMENTS_CHECKLIST.md).
 
 ---
 
-## AI tools disclosure
-
-I used Cursor / AI coding assistance while building this assignment (scaffolding,
-boilerplate, and drafting). I reviewed the design and code, and I can explain
-the state machine, wallet integrity, billing, and tests myself.
